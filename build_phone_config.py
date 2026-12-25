@@ -305,7 +305,7 @@ def build_google_only_config(outbounds: list[dict], pages_base_url: str) -> dict
             {
                 "type": "tun",
                 "tag": "tun-in",
-                "address": ["172.19.0.1/30"],
+                "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
                 "auto_route": True,
                 "strict_route": True,
                 "stack": "system",
@@ -322,7 +322,6 @@ def build_google_only_config(outbounds: list[dict], pages_base_url: str) -> dict
                     "type": "remote",
                     "format": "binary",
                     "url": f"{base}/rules/geosite-google.srs",
-                    "download_detour": "direct",
                     "update_interval": "7d",
                 },
                 {
@@ -330,7 +329,6 @@ def build_google_only_config(outbounds: list[dict], pages_base_url: str) -> dict
                     "type": "remote",
                     "format": "binary",
                     "url": f"{base}/rules/geosite-youtube.srs",
-                    "download_detour": "direct",
                     "update_interval": "7d",
                 },
                 {
@@ -338,7 +336,6 @@ def build_google_only_config(outbounds: list[dict], pages_base_url: str) -> dict
                     "type": "remote",
                     "format": "binary",
                     "url": f"{base}/rules/geosite-google-gemini.srs",
-                    "download_detour": "direct",
                     "update_interval": "7d",
                 },
             ],
@@ -346,6 +343,8 @@ def build_google_only_config(outbounds: list[dict], pages_base_url: str) -> dict
                 {"action": "sniff"},
                 {"protocol": "dns", "action": "hijack-dns"},
                 {"ip_is_private": True, "outbound": "direct"},
+                {"ip_version": 6, "package_name": GOOGLE_ANDROID_PACKAGES, "action": "reject"},
+                {"ip_version": 6, "rule_set": ["geosite-google", "geosite-youtube", "geosite-google-gemini"], "action": "reject"},
                 {
                     "network": "udp",
                     "port": 443,
@@ -415,7 +414,7 @@ def build_global_config(outbounds: list[dict]) -> dict:
             {
                 "type": "tun",
                 "tag": "tun-in",
-                "address": ["172.19.0.1/30"],
+                "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
                 "auto_route": True,
                 "strict_route": True,
                 "stack": "system",
@@ -430,6 +429,7 @@ def build_global_config(outbounds: list[dict]) -> dict:
                 {"action": "sniff"},
                 {"protocol": "dns", "action": "hijack-dns"},
                 {"ip_is_private": True, "outbound": "direct"},
+                {"ip_version": 6, "action": "reject"},
                 {"network": "udp", "port": 443, "action": "reject"},
             ],
         },
