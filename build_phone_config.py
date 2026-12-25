@@ -26,9 +26,11 @@ SOURCE_URLS = [
     "https://api.github.com/repos/zhuhaiuk/free-nodes/contents/extra_nodes.txt",
 ]
 
+RAW_US_URLS = ["https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/US/data.txt"]
+
 BLOCKED_COUNTRIES = {"CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU", "XX", ""}
-MAX_WORKERS = 12
-CURL_TIMEOUT = "6"
+MAX_WORKERS = 32
+CURL_TIMEOUT = "5"
 MAX_NODES_KEEP = 20
 
 # 全量适配桌面 5 个谷歌 App（Play 商店、Chrome、Gemini、Google One、Google App）及常用谷歌全家桶与底层登录框架
@@ -80,6 +82,15 @@ def fetch_github_file(api_url: str) -> str:
         return content
     except Exception as exc:
         print(f"[WARN] Failed to fetch {api_url}: {exc}", file=sys.stderr)
+        return ""
+
+
+def fetch_plain_text(url: str) -> str:
+    try:
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            return resp.read().decode("utf-8", errors="ignore")
+    except Exception as exc:
+        print(f"[WARN] Failed to fetch {url}: {exc}", file=sys.stderr)
         return ""
 
 
@@ -454,6 +465,13 @@ def main() -> int:
     for url in SOURCE_URLS:
         raw = fetch_github_file(url)
         for line in decode_subscription_lines(raw):
+            parsed = parse_proxy_uri(line)
+            if parsed:
+                candidates[parsed["key"]] = parsed
+
+    for url in RAW_US_URLS:
+        raw = fetch_plain_text(url)
+        for line in decode_subscription_lines(raw)[:120]:
             parsed = parse_proxy_uri(line)
             if parsed:
                 candidates[parsed["key"]] = parsed
