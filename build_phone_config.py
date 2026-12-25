@@ -27,10 +27,11 @@ SOURCE_URLS = [
 ]
 
 RAW_US_URLS = ["https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/US/data.txt"]
+MONOSANS_SOCKS5_URL = "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt"
 
 BLOCKED_COUNTRIES = {"CN", "HK", "MO", "RU", "BY", "IR", "KP", "SY", "CU", "XX", ""}
-MAX_WORKERS = 32
-CURL_TIMEOUT = "5"
+MAX_WORKERS = 64
+CURL_TIMEOUT = "4"
 MAX_NODES_KEEP = 20
 
 # 全量适配桌面 5 个谷歌 App（Play 商店、Chrome、Gemini、Google One、Google App）及常用谷歌全家桶与底层登录框架
@@ -471,11 +472,16 @@ def main() -> int:
 
     for url in RAW_US_URLS:
         raw = fetch_plain_text(url)
-        for line in decode_subscription_lines(raw)[:120]:
+        for line in [line for line in decode_subscription_lines(raw) if not line.lower().startswith("socks4://")][:500]:
             parsed = parse_proxy_uri(line)
             if parsed:
                 candidates[parsed["key"]] = parsed
-
+    monosans_raw = fetch_plain_text(MONOSANS_SOCKS5_URL)
+    for line in decode_subscription_lines(monosans_raw)[:150]:
+        uri = line if "://" in line else f"socks5://{line}"
+        parsed = parse_proxy_uri(uri)
+        if parsed:
+            candidates[parsed["key"]] = parsed  
     print(f"[INFO] Parsed {len(candidates)} HTTP/SOCKS candidates. Testing...")
     if not candidates:
         print("[ERROR] No candidate nodes found. Keeping previous config.", file=sys.stderr)
