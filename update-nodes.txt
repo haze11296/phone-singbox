@@ -1,0 +1,66 @@
+name: Daily Update Android sing-box Config
+
+on:
+  schedule:
+    # 每天北京时间 09:30 自动更新（UTC 01:30）
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download sing-geosite Google rule-sets
+        run: |
+          mkdir -p dist/rules
+          BASE="https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set"
+          curl -fsSL "$BASE/geosite-google.srs" -o dist/rules/geosite-google.srs
+          curl -fsSL "$BASE/geosite-youtube.srs" -o dist/rules/geosite-youtube.srs
+          curl -fsSL "$BASE/geosite-google-gemini.srs" -o dist/rules/geosite-google-gemini.srs
+
+      - name: Fetch, test nodes and build Android configs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PAGES_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          OUTPUT_DIR: dist
+        run: python3 build_phone_config.py
+
+      - name: Validate both configs with sing-box check
+        run: |
+          SB_VER="1.14.11"
+          curl -fsSL "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/sing-box-${SB_VER}-linux-amd64.tar.gz" -o sb.tar.gz
+          tar -xzf sb.tar.gz
+          ./sing-box-${SB_VER}-linux-amd64/sing-box check -c dist/android-google-only.json
+          ./sing-box-${SB_VER}-linux-amd64/sing-box check -c dist/android-global.json
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
