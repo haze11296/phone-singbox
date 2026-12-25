@@ -244,28 +244,30 @@ def prepare_outbounds(valid_nodes: list[dict]) -> tuple[list[dict], list[str]]:
         if cc == "US":
             us_tags.append(tag)
 
-    auto_pool = us_tags if us_tags else all_tags
+    select_outbounds = ["auto", "auto-US"] + all_tags if us_tags else ["auto"] + all_tags
+    extra_groups = [{"type": "urltest", "tag": "auto-US", "outbounds": us_tags, "url": "https://www.gstatic.com/generate_204", "interval": "5m", "tolerance": 200, "idle_timeout": "30m"}] if us_tags else []
 
     outbounds = [
         {
             "type": "selector",
             "tag": "select",
-            "outbounds": ["auto"] + all_tags,
+            "outbounds": select_outbounds,
             "default": "auto",
         },
         {
             "type": "urltest",
             "tag": "auto",
-            "outbounds": auto_pool,
+            "outbounds": all_tags,
             "url": "https://www.gstatic.com/generate_204",
-            "interval": "1m",
-            "tolerance": 80,
+            "interval": "5m",
+            "tolerance": 200,
             "idle_timeout": "30m",
         },
         {
             "type": "direct",
             "tag": "direct",
         },
+        *extra_groups,
         *node_outbounds,
     ]
     return outbounds, all_tags
